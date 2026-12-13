@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fruit Merge Cam – merge fruits with your hand</title>
+<meta name="description" content="A fruit merging game controlled with your webcam: move your hand left and right, make a fist to drop.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="css/style.css">
+<script src="https://cdn.jsdelivr.net/npm/matter-js@0.20.0/build/matter.min.js"></script>
+</head>
+<body>
+<div id="bg" aria-hidden="true"></div>
+
+<!-- MENU -->
+<section id="menu" class="screen active">
+  <div class="menu-card">
+    <h1 class="logo">🍒 Fruit Merge <span>Cam</span> 🍉</h1>
+    <p class="tag">Drop fruits, merge matching ones, grow a watermelon – using just your hand!</p>
+    <div class="chain" id="menuChain"></div>
+    <div class="menu-btns">
+      <button class="big-btn cam" id="playCam">✋ Play with webcam</button>
+      <button class="big-btn alt" id="playMouse">🖱️ Play with mouse / keyboard</button>
+    </div>
+    <label class="toggle dance-toggle"><input type="checkbox" id="optDance"><span></span> 💃 <b>Dance Mode</b> – keep dancing or the game pauses!</label>
+    <div class="best-line">🏆 Best score: <b id="menuBest">0</b></div>
+    <details class="settings" open>
+      <summary>⚙️ Settings</summary>
+      <div class="set-grid">
+        <label class="field">🎵 Music <select id="optTrack"></select></label>
+        <label class="field">Music volume <input type="range" id="optVol" min="0" max="1" step="0.05"></label>
+        <label class="toggle"><input type="checkbox" id="optSfx"><span></span> Sound effects</label>
+        <label class="field">Fist sensitivity
+          <select id="optSens"><option value="low">Low (tight fist needed)</option><option value="medium">Medium</option><option value="high">High (light fist is enough)</option></select>
+        </label>
+        <label class="field">Dance Mode difficulty
+          <select id="optDanceLevel"><option value="easy">Easy (small moves count)</option><option value="normal">Normal</option><option value="hard">Hard (really dance!)</option></select>
+        </label>
+        <label class="toggle"><input type="checkbox" id="optOverlay"><span></span> Show hand landmarks on camera</label>
+      </div>
+    </details>
+    <details class="howto">
+      <summary>❓ How to play</summary>
+      <ol>
+        <li>Sit about an arm's length or more from the laptop and hold <b>one hand up</b>, palm facing the camera.</li>
+        <li>Move your hand <b>left and right</b> to move the fruit.</li>
+        <li><b>Close your hand into a fist</b> to drop the fruit. Open it again to get the next one.</li>
+        <li>Two identical fruits merge into the next bigger fruit. Try to make a watermelon!</li>
+        <li>If fruits stay above the dashed line for too long, the game is over.</li>
+        <li><b>Music:</b> pick one of 8 tracks (or Random) in Settings. In the game, press <b>M</b> or the music button for the next track, <b>Shift+M</b> to turn music on/off.</li>
+        <li><b>Dance Mode:</b> stand back so the camera sees your upper body and keep moving to the music. Stop dancing and the game pauses until you dance again.</li>
+      </ol>
+      <p class="muted">Keyboard: ← → to move, Space to drop, P to pause. Mouse: move and click.</p>
+    </details>
+    <p class="privacy">🔒 The camera image stays on your computer. Hand tracking runs in the browser.</p>
+  </div>
+</section>
+
+<!-- LOADING -->
+<section id="loading" class="screen"><div class="menu-card center"><div class="spinner"></div><h2 id="loadingText">Loading …</h2><p class="muted" id="loadingSub"></p></div></section>
+
+<!-- ERROR -->
+<section id="errorScreen" class="screen"><div class="menu-card center">
+  <h2>😕 <span id="errTitle">Something went wrong</span></h2><p id="errText"></p><ul id="errTips" class="tips"></ul>
+  <div class="row-btns"><button class="big-btn cam" id="errRetry">Try again</button><button class="big-btn alt" id="errMouse">Play with mouse / keyboard</button></div>
+</div></section>
+
+<!-- GAME -->
+<section id="game" class="screen">
+  <aside class="side left">
+    <div class="card score-card"><div class="label">Score</div><div class="score" id="score">0</div><div class="label">Best <b id="best">0</b></div></div>
+    <div class="card"><div class="label">Next</div><canvas id="nextC" width="120" height="120"></canvas></div>
+    <div class="card"><div class="label">Evolution</div><canvas id="chainC" width="220" height="220"></canvas></div>
+    <div class="btn-col">
+      <button class="small-btn" id="pauseBtn">⏸ Pause (P)</button>
+      <button class="small-btn" id="musicBtn">🎵 Music</button>
+      <button class="small-btn" id="menuBtn">🏠 Menu</button>
+    </div>
+  </aside>
+  <main class="board">
+    <canvas id="board"></canvas>
+    <div id="trackToast" class="track-toast"></div>
+    <div class="overlay hidden" id="calib">
+      <div class="ov-card">
+        <div class="step" id="calStep">Step 1 of 3</div>
+        <h2 id="calTitle">Raise one hand</h2>
+        <p id="calText">Hold one hand up with your palm facing the camera.</p>
+        <div class="cal-bar hidden" id="calBar"><i id="calFill"></i><b id="calMarkL"></b><b id="calMarkR"></b></div>
+        <div class="cal-icon" id="calIcon">✋</div>
+        <div class="row-btns"><button class="small-btn" id="calSkip">Skip (use defaults)</button></div>
+      </div>
+    </div>
+    <div class="overlay hidden" id="over">
+      <div class="ov-card">
+        <h2>Game Over</h2>
+        <div class="final" id="finalScore">0</div>
+        <div class="newbest hidden" id="newBest">🎉 New best score! 🎉</div>
+        <p>Best: <b id="finalBest">0</b> · Merges: <b id="finalMerges">0</b></p>
+        <div class="row-btns"><button class="big-btn cam" id="againBtn">Play again</button><button class="small-btn" id="overMenu">Menu</button></div>
+        <p class="muted" id="againHint">…or make a fist to play again</p>
+      </div>
+    </div>
+    <div class="overlay hidden dance-ov" id="dancePause"><div class="ov-card"><div class="dance-emoji">💃🕺</div><h2>Keep dancing!</h2><p id="dpText">The game is paused. Dance to the music to keep playing.</p><div class="dmeter big"><i id="dFill2"></i><b id="dMark2"></b></div></div></div>
+    <div class="overlay hidden" id="paused"><div class="ov-card"><h2>⏸ Paused</h2><div class="row-btns"><button class="big-btn cam" id="resumeBtn">Resume</button></div></div></div>
+  </main>
+  <aside class="side right">
+    <div class="cam-wrap" id="camWrap">
+      <video id="video" playsinline muted autoplay></video>
+      <canvas id="camOverlay"></canvas>
+      <div class="live">● LIVE</div>
+      <div class="nocam hidden" id="noCam">Camera off<br><small>Mouse / keyboard mode</small></div>
+    </div>
+    <div class="card status" id="status">
+      <div class="st-icon" id="stIcon">✋</div>
+      <div><div class="st-title" id="stTitle">No hand</div><div class="st-sub" id="stSub">Hold one hand up</div></div>
+    </div>
+    <div class="card tilt-card">
+      <div class="label">Hand: open → fist</div>
+      <div class="tilt"><div class="tilt-fill" id="tiltFill"></div><div class="tilt-mark up" id="markUp"></div><div class="tilt-mark down" id="markDown"></div></div>
+      <div class="tilt-legend"><span>✋ open</span><span>✊ drop</span></div>
+    </div>
+    <div class="card dance-card hidden" id="danceCard">
+      <div class="label">💃 Dance energy</div>
+      <div class="dmeter" id="dMeter"><i id="dFill"></i><b id="dMark"></b></div>
+      <div class="st-sub" id="dText">Start dancing!</div>
+    </div>
+    <div class="btn-col">
+      <button class="small-btn" id="recalBtn">🎯 Recalibrate</button>
+      <button class="small-btn" id="overlayBtn">🖐 Landmarks on/off</button>
+      <button class="small-btn" id="danceBtn">💃 Dance Mode: off</button>
+    </div>
+  </aside>
+</section>
+
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

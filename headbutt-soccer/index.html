@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Headbutt Soccer – 2-player webcam game | Cam Games Arcade</title>
+<meta name="description" content="Two players, one webcam: headbutt, shoulder-bump and swat a neon soccer ball into your opponent's goal. Crazy power-ups included.">
+<meta name="theme-color" content="#0b0820">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="stage">
+  <canvas id="c" width="1280" height="720"></canvas>
+  <div id="hud" class="hidden">
+    <div class="side p1"><div class="pn">PLAYER 1</div><div class="sc" id="s1">0</div></div>
+    <div class="mid"><div class="timer" id="timer">1:00</div><div class="modeLbl" id="modeLbl"></div><div class="chips" id="chips"></div></div>
+    <div class="side p2"><div class="pn">PLAYER 2</div><div class="sc" id="s2">0</div></div>
+  </div>
+  <div id="banner"></div>
+  <div id="hint" class="hidden"></div>
+</div>
+<video id="video" playsinline muted autoplay></video>
+
+<div id="corner">
+  <a class="ibtn pill" id="hubLink" href="../" title="Back to Arcade Hub">← Arcade Hub</a>
+  <span class="grow"></span>
+  <button class="ibtn" id="bSfx" title="Sound effects on/off" aria-label="Toggle sound">🔊</button>
+  <button class="ibtn" id="bVoice" title="Announcer on/off" aria-label="Toggle announcer">🗣️</button>
+  <button class="ibtn hidden" id="bPause" title="Pause (Esc)" aria-label="Pause">⏸</button>
+</div>
+
+<section id="menu" class="screen active">
+  <div class="card">
+    <div class="badge">2 PLAYERS · 1 WEBCAM</div>
+    <h1 class="logo"><span class="a">HEADBUTT</span> <span class="b">SOCCER</span></h1>
+    <p class="tag">Use your head, shoulders and hands to smash the ball into your opponent's goal. Player 1 stands on the left, Player 2 on the right.</p>
+    <div class="how">
+      <div><b>🙂</b><span><i>Head</i>Bounciest. Headbutt it!</span></div>
+      <div><b>💪</b><span><i>Shoulders</i>Block and bump</span></div>
+      <div><b>✋</b><span><i>Hands</i>Fast swats and saves</span></div>
+    </div>
+    <div class="seg" id="modeSeg" role="radiogroup" aria-label="Match type">
+      <button data-mode="time60" role="radio">60 seconds</button><button data-mode="time90" role="radio">90 seconds</button><button data-mode="first5" role="radio">First to 5 goals</button>
+    </div>
+    <div class="btns">
+      <button class="big pink" id="playCam">📷 Play with webcam</button>
+      <button class="big ghost" id="playKeys">⌨️ Keyboard demo (no camera)</button>
+    </div>
+    <label class="tg"><input type="checkbox" id="cpuP2"><span></span>Keyboard demo: let the computer play Player 2</label>
+    <div class="power" id="powerList"></div>
+    <p class="tips">📏 Stand about 1.5–2 m back so both of you are visible from the head to the waist, side by side. 💡 Light from the front works best. 🔒 The video never leaves your computer.</p>
+    <p class="keys"><b>Keyboard demo:</b> Player 1 <kbd>A</kbd><kbd>D</kbd> move · <kbd>W</kbd> jump · <kbd>S</kbd> swing arms &nbsp;|&nbsp; Player 2 <kbd>←</kbd><kbd>→</kbd> move · <kbd>↑</kbd> jump · <kbd>↓</kbd> swing arms. <kbd>Esc</kbd> pauses.</p>
+    <a class="back" href="../">← Back to Arcade Hub</a>
+  </div>
+</section>
+
+<section id="loading" class="screen"><div class="card center"><div class="spin"></div><h2 id="loadTitle">Starting camera …</h2><p class="muted" id="loadMsg">Click "Allow" when your browser asks for the camera.</p></div></section>
+
+<section id="error" class="screen"><div class="card center"><h2 id="errTitle"></h2><p id="errText"></p><ul class="tipsList" id="errTips"></ul>
+  <div class="btns"><button class="big pink" id="errRetry">Try again</button><button class="big ghost" id="errKeys">⌨️ Play keyboard demo</button></div><button class="small" id="errBack">Back to menu</button></div></section>
+
+<section id="lobby" class="dock hidden">
+  <div class="dockcard">
+    <div class="lobbyTxt"><b>Get in position.</b> Stand side by side: Player 1 on the left, Player 2 on the right. Wave your hands to see the neon hitboxes follow you.</div>
+    <div class="who"><span class="pill p1" id="who1">P1 …</span><span class="pill p2" id="who2">P2 …</span></div>
+    <div class="btns"><button class="big pink" id="lobbyStart">Start match ▶</button><button class="small" id="lobbyBack">Menu</button></div>
+  </div>
+</section>
+
+<section id="pause" class="screen"><div class="card center"><h2>Paused</h2><div class="btns"><button class="big pink" id="resume">Resume</button><button class="big ghost" id="pauseRematch">Restart match</button></div><button class="small" id="pauseMenu">Quit to menu</button></div></section>
+
+<section id="over" class="screen"><div class="card center">
+  <div class="badge" id="overBadge">FULL TIME</div><h2 class="winner" id="overWinner"></h2><div class="finalScore" id="overScore"></div><p class="muted" id="overStats"></p>
+  <div class="btns"><button class="big pink" id="rematch">🔁 Rematch</button><button class="big ghost" id="overMenu">Menu</button></div>
+  <a class="back" href="../">← Back to Arcade Hub</a></div></section>
+
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

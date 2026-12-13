@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#2f7d32">
+<title>Jungle Dash Cam – run with your body</title>
+<meta name="description" content="An endless jungle runner controlled with your body through the webcam: step left and right, jump and duck.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<canvas id="scene"></canvas>
+
+<!-- HUD -->
+<div id="hud" class="hidden">
+  <div class="hud-box"><div class="hud-score" id="hScore">0</div><div class="hud-sub"><span id="hDist">0</span> m · 🪙 <span id="hCoins">0</span></div><div class="hud-best">Best <b id="hBest">0</b></div></div>
+  <button class="icon-btn" id="pauseBtn" title="Pause (P)">⏸</button>
+</div>
+
+<!-- Webcam preview (always visible in camera mode) -->
+<div id="cam" class="hidden">
+  <video id="video" playsinline muted autoplay></video>
+  <canvas id="camOv"></canvas>
+  <div class="cam-live">● LIVE</div>
+  <div class="cam-lanes"><i data-l="-1"></i><i data-l="0" class="on"></i><i data-l="1"></i></div>
+  <div class="cam-act" id="camAct"></div>
+</div>
+
+<!-- MENU -->
+<section id="menu" class="screen active">
+  <div class="card">
+    <h1 class="logo">Jungle <span>Dash</span> Cam</h1>
+    <p class="tag">An endless jungle run – and <b>you</b> are the controller. Step, jump and duck in front of your camera!</p>
+    <div class="moves">
+      <div><b>⬅️ ➡️</b><span>Step left / right<br>to switch lanes</span></div>
+      <div><b>⬆️</b><span>Jump (or raise both hands)<br>over logs</span></div>
+      <div><b>⬇️</b><span>Duck / squat under<br>beams</span></div>
+      <div><b>🪨</b><span>Dodge rocks<br>by changing lane</span></div>
+    </div>
+    <div class="btns">
+      <button class="big" id="playCam">📷 Play with camera</button>
+      <button class="big alt" id="playKeys">⌨️ Play with keyboard / touch</button>
+    </div>
+    <div class="best">🏆 Best score: <b id="mBest">0</b></div>
+    <details class="settings">
+      <summary>⚙️ Settings</summary>
+      <div class="grid">
+        <label class="tg"><input type="checkbox" id="oMusic"><span></span> Music</label>
+        <label class="tg"><input type="checkbox" id="oSfx"><span></span> Sound effects</label>
+        <label class="tg"><input type="checkbox" id="oVoice"><span></span> Voice coach</label>
+        <label class="tg"><input type="checkbox" id="oSkel"><span></span> Show body skeleton</label>
+        <label class="tg"><input type="checkbox" id="oHands"><span></span> Raise both hands = jump too</label>
+        <label class="tg"><input type="checkbox" id="oMeter"><span></span> Show jump meter (debug)</label>
+        <label class="fld">Movement sensitivity
+          <select id="oSens"><option value="low">Low (big moves)</option><option value="medium">Medium</option><option value="high">High (small moves)</option></select></label>
+        <label class="fld">Music volume <input type="range" id="oVol" min="0" max="1" step="0.05"></label>
+      </div>
+    </details>
+    <details class="settings">
+      <summary>❓ How to play</summary>
+      <ol>
+        <li>Put your computer on a table and stand <b>about 2 metres</b> away, so the camera sees you from the head down to at least your waist.</li>
+        <li>Stand still in the middle to calibrate, then try each move once.</li>
+        <li><b>Step left / right</b> to switch lanes, <b>jump</b> (a small hop is enough – or raise both hands above your head) over logs, <b>duck</b> (squat) under beams, and dodge rocks.</li>
+        <li>Collect coins. The run gets faster and faster!</li>
+        <li>If you walk out of the picture, the game pauses until you are back.</li>
+      </ol>
+      <p class="muted">Keyboard: ← → lanes, ↑ or Space jump, ↓ duck, P pause. Touch: swipe.</p>
+    </details>
+    <p class="muted small">🔒 The camera image stays on your device. Body tracking runs in the browser.</p>
+  </div>
+</section>
+
+<section id="loading" class="screen"><div class="card center"><div class="spin"></div><h2 id="ldText">Loading …</h2><p class="muted" id="ldSub"></p></div></section>
+<section id="error" class="screen"><div class="card center"><h2>😕 <span id="eTitle"></span></h2><p id="eText"></p><ul id="eTips" class="tips"></ul>
+  <div class="btns"><button class="big" id="eRetry">Try again</button><button class="big alt" id="eKeys">Play with keyboard / touch</button></div></div></section>
+
+<!-- overlays during play -->
+<div id="calib" class="ov hidden"><div class="card center">
+  <div class="step" id="cStep">Calibration</div>
+  <h2 id="cTitle">Stand still in the middle</h2>
+  <p id="cText"></p>
+  <div class="ring"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="44" class="bg"/><circle cx="50" cy="50" r="44" class="fg" id="cRing"/></svg><span id="cIcon">🧍</span></div>
+  <button class="small" id="cSkip">Skip practice</button>
+</div></div>
+<div id="count" class="ov hidden"><div class="countnum" id="countN">3</div></div>
+<div id="paused" class="ov hidden"><div class="card center"><h2 id="pTitle">⏸ Paused</h2><p id="pText"></p>
+  <div class="btns"><button class="big" id="resume">Resume</button><button class="small" id="pMenu">Menu</button></div></div></div>
+<div id="over" class="ov hidden"><div class="card center">
+  <h2>Game Over</h2>
+  <div class="final" id="oScore">0</div>
+  <div class="newbest hidden" id="oNew">🎉 New best score! 🎉</div>
+  <p><b id="oDist">0</b> m · 🪙 <b id="oCoins">0</b> · Best <b id="oBest">0</b></p>
+  <div class="btns"><button class="big" id="again">Run again</button><button class="small" id="oMenu">Menu</button></div>
+  <p class="muted" id="oHint">…or jump to run again</p>
+</div></div>
+
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

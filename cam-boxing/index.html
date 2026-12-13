@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Cam Boxing – 2-player webcam boxing</title>
+<meta name="description" content="Two players, one webcam: punch in the air and your 3D boxers fight in the ring.">
+<meta name="theme-color" content="#0c0a1c">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<canvas id="scene"></canvas>
+
+<div id="hud" class="hidden">
+  <div class="bar p1"><div class="name" id="n1">PLAYER 1</div><div class="hp"><i id="hp1"></i><b id="hpd1"></b></div><div class="wins" id="w1"></div><div class="tags" id="t1"></div></div>
+  <div class="mid"><div class="round" id="hRound">ROUND 1</div><div class="timer" id="hTime">60</div></div>
+  <div class="bar p2"><div class="name" id="n2">PLAYER 2</div><div class="hp"><i id="hp2"></i><b id="hpd2"></b></div><div class="wins" id="w2"></div><div class="tags" id="t2"></div></div>
+  <button class="icon-btn" id="pauseBtn" title="Pause (P)">⏸</button>
+</div>
+<div id="announce"></div>
+
+<div id="cam" class="hidden">
+  <video id="video" playsinline muted autoplay></video>
+  <canvas id="camOv"></canvas>
+  <div class="cam-live">● LIVE</div>
+</div>
+
+<section id="menu" class="screen active">
+  <div class="card">
+    <h1 class="logo"><span class="r">CAM</span> <span class="b">BOXING</span></h1>
+    <p class="tag">Two players, one webcam. Stand side by side, put your fists up and <b>punch the air</b>. Your 3D boxers fight it out in the ring!</p>
+    <div class="moves">
+      <div><b>👊</b><span>Jab<br>punch straight</span></div>
+      <div><b>🪝</b><span>Hook<br>swing sideways</span></div>
+      <div><b>⤴️</b><span>Uppercut<br>punch upward</span></div>
+      <div><b>🛡️</b><span>Block<br>fists to your face</span></div>
+      <div><b>↔️</b><span>Dodge<br>lean left / right</span></div>
+    </div>
+    <div class="btns">
+      <button class="big red" id="playCam">📷 Play with camera</button>
+      <button class="big blue" id="playKeys">⌨️ Play with keyboard</button>
+    </div>
+    <div class="row">
+      <label class="fld">Player 2 <select id="oP2"><option value="human">Human (2 players)</option><option value="cpu">Computer</option></select></label>
+      <label class="fld">Computer level <select id="oAI"><option value="easy">Easy</option><option value="normal">Normal</option><option value="hard">Hard</option></select></label>
+    </div>
+    <details class="settings">
+      <summary>⚙️ Settings</summary>
+      <div class="grid">
+        <label class="fld">Punch sensitivity <select id="oSens"><option value="low">Low (big punches)</option><option value="medium">Medium</option><option value="high">High (small punches)</option></select></label>
+        <label class="fld">Rounds <select id="oRounds"><option value="1">1 round</option><option value="3">Best of 3</option><option value="5">Best of 5</option></select></label>
+        <label class="fld">Round length <select id="oTime"><option value="30">30 seconds</option><option value="60">60 seconds</option><option value="90">90 seconds</option></select></label>
+        <label class="fld">Crowd volume <input type="range" id="oVol" min="0" max="1" step="0.05"></label>
+        <label class="tg"><input type="checkbox" id="oSfx"><span></span> Sound effects</label>
+        <label class="tg"><input type="checkbox" id="oVoice"><span></span> Announcer voice</label>
+        <label class="tg"><input type="checkbox" id="oSkel"><span></span> Show skeletons on camera</label>
+      </div>
+    </details>
+    <details class="settings">
+      <summary>❓ How to play</summary>
+      <ol>
+        <li>Put the laptop on a table. Both players stand <b>side by side about 2 m away</b>: Player 1 (red) on the left of the screen, Player 2 (blue) on the right. The camera only needs to see you from the waist up.</li>
+        <li>To get ready, <b>raise both hands above your head</b>.</li>
+        <li>Keep your fists up at your chin, then punch: <b>straight</b> (jab), <b>swing sideways</b> (hook) or <b>punch upward</b> (uppercut). Pull your fist back after each punch.</li>
+        <li>Bring <b>both fists to your face</b> to block, or <b>lean your head sideways</b> to dodge.</li>
+        <li>Knock your opponent out, or have more health when the bell rings!</li>
+      </ol>
+      <p class="muted">Keyboard – Player 1: A / S jabs, D hook, W uppercut, E block (hold), Z / X dodge. Player 2: J / K jabs, L hook, I uppercut, O block (hold), N / M dodge. P = pause.</p>
+    </details>
+    <p class="muted small">🔒 The camera image stays on your device. Body tracking runs in the browser.</p>
+  </div>
+</section>
+<section id="loading" class="screen"><div class="card center"><div class="spin"></div><h2 id="ldText">Loading …</h2><p class="muted" id="ldSub"></p></div></section>
+<section id="error" class="screen"><div class="card center"><h2>😕 <span id="eTitle"></span></h2><p id="eText"></p><ul id="eTips" class="tips"></ul>
+  <div class="btns"><button class="big red" id="eRetry">Try again</button><button class="big blue" id="eKeys">Play with keyboard</button></div></div></section>
+
+<div id="ready" class="ov hidden"><div class="card center wide">
+  <h2>Get ready!</h2><p>Stand side by side and <b>raise both hands above your head</b>.</p>
+  <div class="readyrow"><div class="rd p1" id="rd1"><b>PLAYER 1</b><span id="rs1">Step in on the left</span><i><u id="rp1"></u></i></div><div class="rd p2" id="rd2"><b>PLAYER 2</b><span id="rs2">Step in on the right</span><i><u id="rp2"></u></i></div></div>
+  <button class="small" id="rdBack">Menu</button>
+</div></div>
+<div id="paused" class="ov hidden"><div class="card center"><h2 id="pTitle">⏸ Paused</h2><p id="pText"></p><div class="btns"><button class="big red" id="resume">Resume</button><button class="small" id="pMenu">Menu</button></div></div></div>
+<div id="over" class="ov hidden"><div class="card center wide">
+  <h2 id="oTitle">Player 1 wins!</h2><p id="oSub"></p>
+  <table class="stats"><thead><tr><th></th><th class="r">P1</th><th class="b">P2</th></tr></thead><tbody id="oStats"></tbody></table>
+  <div class="btns"><button class="big red" id="again">Rematch</button><button class="small" id="oMenu">Menu</button></div>
+  <p class="muted" id="oHint">…or both raise your hands for a rematch</p>
+</div></div>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

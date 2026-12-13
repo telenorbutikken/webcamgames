@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Cam Games Arcade – webcam games you play with your body</title>
+<meta name="description" content="A collection of browser games you control with your webcam: play soccer with your head, dance, work out, merge fruit, box and run through the jungle.">
+<meta name="theme-color" content="#0b0820">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<style>
+:root{--bg:#0b0820;--ink:#f3efff;--muted:#a79fc9;--font:"Avenir Next","Segoe UI",system-ui,-apple-system,sans-serif}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:var(--bg);color:var(--ink);font-family:var(--font)}
+body{background:radial-gradient(1200px 600px at 10% -10%,rgba(255,61,242,.22),transparent 60%),radial-gradient(900px 600px at 110% 10%,rgba(61,247,255,.18),transparent 60%),radial-gradient(800px 500px at 50% 120%,rgba(124,77,255,.25),transparent 60%),var(--bg);background-attachment:fixed}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;background:linear-gradient(transparent 0 calc(100% - 1px),rgba(255,255,255,.04) 0) 0 0/100% 40px,linear-gradient(90deg,transparent 0 calc(100% - 1px),rgba(255,255,255,.04) 0) 0 0/40px 100%;mask:linear-gradient(transparent,#000 30%,#000 70%,transparent)}
+main{position:relative;max-width:1180px;margin:0 auto;padding:clamp(28px,6vw,70px) 20px 50px}
+header{text-align:center;margin-bottom:clamp(26px,5vw,48px)}
+h1{margin:0;font-size:clamp(2.4rem,7vw,4.6rem);font-weight:900;letter-spacing:.02em;line-height:1.05;
+  background:linear-gradient(90deg,#ff3df2,#a66bff 45%,#3df7ff);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 18px rgba(255,61,242,.45))}
+.sub{color:var(--muted);font-size:clamp(1rem,2.2vw,1.2rem);margin:.8rem auto 0;max-width:640px;line-height:1.5}
+.chips{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:18px}
+.chip{font-size:.8rem;padding:6px 12px;border-radius:999px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.05);color:var(--muted)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(255px,1fr));gap:22px}
+.card{--c1:#ff3df2;--c2:#7c4dff;position:relative;display:flex;flex-direction:column;border-radius:24px;padding:22px;text-decoration:none;color:inherit;
+  background:linear-gradient(160deg,rgba(255,255,255,.07),rgba(255,255,255,.02));border:1px solid rgba(255,255,255,.1);overflow:hidden;transition:transform .2s,box-shadow .2s,border-color .2s;isolation:isolate}
+.card::before{content:"";position:absolute;inset:-1px;border-radius:inherit;padding:1px;background:linear-gradient(135deg,var(--c1),transparent 40%,transparent 60%,var(--c2));-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;opacity:.7}
+.card::after{content:"";position:absolute;width:220px;height:220px;right:-80px;top:-80px;border-radius:50%;background:var(--c1);filter:blur(70px);opacity:.28;z-index:-1;transition:opacity .2s}
+.card:hover,.card:focus-visible{transform:translateY(-6px);box-shadow:0 18px 50px -12px var(--c1);border-color:transparent;outline:none}
+.card:hover::after{opacity:.5}
+.icon{width:64px;height:64px;border-radius:18px;display:grid;place-items:center;font-size:2rem;background:linear-gradient(135deg,var(--c1),var(--c2));box-shadow:0 0 24px -4px var(--c1)}
+.card h2{margin:16px 0 6px;font-size:1.45rem}
+.desc{color:var(--muted);line-height:1.5;margin:0 0 14px;font-size:.97rem}
+.ctl{list-style:none;padding:0;margin:0 0 18px;display:grid;gap:7px;font-size:.9rem}
+.ctl li{display:flex;gap:9px;align-items:flex-start}
+.ctl b{flex:none;width:24px;text-align:center}
+.tags{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:16px}
+.tag{font-size:.72rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;padding:4px 9px;border-radius:8px;background:rgba(255,255,255,.07);color:#d9d2ff}
+.play{margin-top:auto;display:flex;align-items:center;justify-content:space-between;padding:12px 16px;border-radius:14px;font-weight:800;
+  background:linear-gradient(90deg,var(--c1),var(--c2));color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.3)}
+.play span:last-child{transition:transform .2s}.card:hover .play span:last-child{transform:translateX(4px)}
+.url{font-size:.75rem;color:var(--muted);margin-top:8px;text-align:center}
+.workout{--c1:#ff4d8d;--c2:#ff9a3d}.fruit{--c1:#ffcf3d;--c2:#ff5c8a}.jungle{--c1:#3dff8f;--c2:#1fa6ff}.dance{--c1:#ff3df2;--c2:#7c4dff}.boxing{--c1:#ff3d5a;--c2:#1f6fff}.soccer{--c1:#3df7ff;--c2:#ff3df2}
+.new{position:absolute;top:16px;right:16px;z-index:2;font-size:.7rem;font-weight:900;letter-spacing:.12em;padding:4px 10px;border-radius:99px;background:linear-gradient(90deg,#ffd23d,#ff7a3d);color:#2a1200;box-shadow:0 0 16px rgba(255,210,61,.6)}
+.tips{margin-top:clamp(30px,5vw,50px);display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
+.tip{padding:16px 18px;border-radius:18px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);color:var(--muted);font-size:.92rem;line-height:1.45}
+.tip b{color:var(--ink);display:block;margin-bottom:4px}
+footer{text-align:center;color:var(--muted);font-size:.8rem;margin-top:34px}
+@media (prefers-reduced-motion:reduce){.card,.play span{transition:none}}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Cam Games Arcade</h1>
+    <p class="sub">Browser games you play with your body, solo or with a friend. Your webcam is the controller: no downloads, no accounts, and nothing to plug in.</p>
+    <div class="chips"><span class="chip">📷 Webcam controlled</span><span class="chip">🔒 Video stays on your device</span><span class="chip">💻 Best in Chrome on a laptop</span></div>
+  </header>
+
+  <section class="grid">
+    <a class="card soccer" href="headbutt-soccer/">
+      <span class="new">NEW</span>
+      <div class="icon">⚽</div>
+      <h2>Headbutt Soccer</h2>
+      <p class="desc">Two players, one webcam. Use your head, shoulders and hands to smash a bouncy neon ball into your opponent's goal. Chaotic power-ups like a giant ball, reverse gravity and multi-ball keep every match unpredictable.</p>
+      <div class="tags"><span class="tag">2 players</span><span class="tag">Upper body</span><span class="tag">Power-ups</span></div>
+      <ul class="ctl"><li><b>🙂</b>Headbutt the ball into the other goal</li><li><b>✋</b>Swat and save with your hands</li><li><b>⭐</b>Hit glowing orbs for crazy power-ups</li></ul>
+      <div class="play"><span>Play Headbutt Soccer</span><span>→</span></div>
+      <div class="url">headbutt-soccer/</div>
+    </a>
+    <a class="card dance" href="neon-dance/">
+      <div class="icon">💃</div>
+      <h2>Neon Dans</h2>
+      <p class="desc">Copy the neon dancer's moves to the beat. Hit Perfect, build combos and freeze on “FRYS!”. It has three original songs, or you can bring your own MP3.</p>
+      <div class="tags"><span class="tag">Dance</span><span class="tag">Full body</span><span class="tag">Norwegian UI</span></div>
+      <ul class="ctl"><li><b>🕺</b>Mirror the dancer's poses</li><li><b>🎯</b>Match on the beat for Perfect</li><li><b>🧊</b>Freeze when the music stops</li></ul>
+      <div class="play"><span>Play Neon Dans</span><span>→</span></div>
+      <div class="url">neon-dance/</div>
+    </a>
+    <a class="card workout" href="workout/">
+      <div class="icon">💪</div>
+      <h2>Neon Workout</h2>
+      <p class="desc">A workout where the camera counts your reps. You get a voice coach, a countdown between sets and energetic background music, and you can pick a ready-made session or build your own.</p>
+      <div class="tags"><span class="tag">Fitness</span><span class="tag">Voice coach</span></div>
+      <ul class="ctl"><li><b>🏋️</b>Squats, jacks, lunges, high knees, presses</li><li><b>🗣️</b>Spoken counts and form tips</li><li><b>📐</b>Push-ups and plank: stand side-on</li></ul>
+      <div class="play"><span>Play Neon Workout</span><span>→</span></div>
+      <div class="url">workout/</div>
+    </a>
+    <a class="card fruit" href="fruit-merge/">
+      <div class="icon">🍉</div>
+      <h2>Fruit Merge Cam</h2>
+      <p class="desc">The classic fruit-merging puzzle, played with your hand. Merge matching fruits and work your way up to a watermelon. In the optional Dance Mode you have to keep dancing or the game pauses.</p>
+      <div class="tags"><span class="tag">Puzzle</span><span class="tag">Hand tracking</span></div>
+      <ul class="ctl"><li><b>✋</b>Move your open hand left and right</li><li><b>✊</b>Make a fist to drop the fruit</li><li><b>🖱️</b>Mouse or keyboard also work</li></ul>
+      <div class="play"><span>Play Fruit Merge Cam</span><span>→</span></div>
+      <div class="url">fruit-merge/</div>
+    </a>
+    <a class="card jungle" href="jungle-dash/">
+      <div class="icon">🏃</div>
+      <h2>Jungle Dash Cam</h2>
+      <p class="desc">An endless 3D jungle runner. Dodge rocks, jump logs, slide under beams and grab coins as the run gets faster and faster.</p>
+      <div class="tags"><span class="tag">Runner</span><span class="tag">Full body</span></div>
+      <ul class="ctl"><li><b>↔️</b>Step left or right to change lanes</li><li><b>⬆️</b>Hop or raise both hands to jump</li><li><b>⬇️</b>Squat to duck</li></ul>
+      <div class="play"><span>Play Jungle Dash Cam</span><span>→</span></div>
+      <div class="url">jungle-dash/</div>
+    </a>
+    <a class="card boxing" href="cam-boxing/">
+      <div class="icon">🥊</div>
+      <h2>Cam Boxing</h2>
+      <p class="desc">Two players, one webcam. Stand side by side and punch the air while your 3D boxers slug it out in the ring. Or fight the computer.</p>
+      <div class="tags"><span class="tag">2 players</span><span class="tag">Upper body</span></div>
+      <ul class="ctl"><li><b>👊</b>Punch the air: jab, hook or uppercut</li><li><b>🛡️</b>Fists to your face to block</li><li><b>↔️</b>Lean left or right to dodge</li></ul>
+      <div class="play"><span>Play Cam Boxing</span><span>→</span></div>
+      <div class="url">cam-boxing/</div>
+    </a>
+  </section>
+
+  <section class="tips">
+    <div class="tip"><b>📏 Make some room</b>For the full-body games, stand about 2 m from the camera so it can see you from head to waist.</div>
+    <div class="tip"><b>💡 Good light</b>Light from the front works best. Avoid a bright window behind you.</div>
+    <div class="tip"><b>🔐 Camera access</b>Click “Allow” when the browser asks. On a Mac, also enable your browser under System Settings → Privacy &amp; Security → Camera.</div>
+  </section>
+  <footer>The camera image never leaves your device. All tracking runs locally in your browser.</footer>
+</main>
+</body>
+</html>

@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="nb">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Neon Dans – webkamera-dansespill</title>
+<meta name="description" content="Gratis dansespill i nettleseren. Kopier dansebevegelsene – webkameraet gir deg poeng!">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="bgfx" aria-hidden="true"><div class="grid"></div><div class="glow g1"></div><div class="glow g2"></div></div>
+
+<!-- ===== MENY ===== -->
+<section id="menu" class="screen active">
+  <header class="title">
+    <h1><span class="neon-pink">NEON</span> <span class="neon-cyan">DANS</span></h1>
+    <p class="tagline">Kopier dansefiguren – webkameraet ditt gir poeng!</p>
+  </header>
+
+  <div class="menu-grid">
+    <div class="panel">
+      <h2>1. Velg modus</h2>
+      <div class="choice-row" id="modeChoices">
+        <button class="choice selected" data-mode="camera">
+          <span class="big">📷</span><b>1 spiller</b><small>Kameraet gir deg poeng</small>
+        </button>
+        <button class="choice" data-mode="free">
+          <span class="big">🕺</span><b>Frisang</b><small>Dans med – uten kamera</small>
+        </button>
+      </div>
+
+      <h2>2. Velg sang</h2>
+      <div class="song-list" id="songList"></div>
+
+      <div id="mp3Box" class="mp3box hidden">
+        <label class="file-btn">🎵 Velg lydfil (MP3/M4A/WAV)
+          <input type="file" id="mp3File" accept="audio/*">
+        </label>
+        <div id="mp3Name" class="muted">Ingen fil valgt</div>
+        <div class="row">
+          <label>Tempo (BPM) <input type="number" id="mp3Bpm" min="60" max="200" value="120"></label>
+          <label>Bevegelser
+            <select id="mp3Diff">
+              <option value="4">Rolig (4 slag)</option>
+              <option value="2">Rask (2 slag)</option>
+            </select>
+          </label>
+          <button class="small-btn" id="tapBtn" type="button">Tapp takten</button>
+        </div>
+        <div class="muted small">Tips: Tapp på knappen i takt med musikken mens den spiller for å finne tempoet.</div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>3. Innstillinger</h2>
+      <label class="field">Navn (til rekordlista)
+        <input type="text" id="playerName" maxlength="16" placeholder="Danser">
+      </label>
+      <label class="toggle"><input type="checkbox" id="optSkeleton" checked><span></span> Vis skjelett over kamerabildet</label>
+      <label class="toggle"><input type="checkbox" id="optFlash"><span></span> Lysblink i takt med musikken</label>
+      <label class="field">Kroppssporing
+        <select id="optModel">
+          <option value="lite">Rask (anbefalt)</option>
+          <option value="full">Nøyaktig (tyngre)</option>
+        </select>
+      </label>
+      <button id="startBtn" class="cta">▶ START</button>
+      <div class="menu-links">
+        <button class="link-btn" id="showHelp">Slik spiller du</button>
+        <button class="link-btn" id="showScores">🏆 Rekorder</button>
+      </div>
+      <p class="privacy">🔒 Kamerabildet blir på maskinen din. Kroppssporingen kjører i nettleseren, ingenting lastes opp.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ===== LASTER ===== -->
+<section id="loading" class="screen">
+  <div class="center-box">
+    <div class="spinner"></div>
+    <h2 id="loadingText">Laster …</h2>
+    <p class="muted" id="loadingSub"></p>
+  </div>
+</section>
+
+<!-- ===== FEIL ===== -->
+<section id="errorScreen" class="screen">
+  <div class="center-box panel">
+    <h2>😕 <span id="errTitle">Noe gikk galt</span></h2>
+    <p id="errText"></p>
+    <ul id="errTips" class="tips"></ul>
+    <div class="btn-row">
+      <button class="cta" id="errRetry">Prøv igjen</button>
+      <button class="small-btn" id="errFree">Spill Frisang uten kamera</button>
+      <button class="small-btn" id="errMenu">Til menyen</button>
+    </div>
+  </div>
+</section>
+
+<!-- ===== SPILL ===== -->
+<section id="game" class="screen">
+  <div class="hud">
+    <div class="hud-left">
+      <button class="icon-btn" id="pauseBtn" title="Pause (Esc)">⏸</button>
+      <div><div class="hud-label">Sang</div><div class="hud-val" id="hudSong">–</div></div>
+    </div>
+    <div class="progress"><div id="progBar"></div></div>
+    <div class="hud-right">
+      <div><div class="hud-label">Kombo</div><div class="hud-val" id="hudCombo">0</div></div>
+      <div><div class="hud-label">Poeng</div><div class="hud-val score" id="hudScore">0</div></div>
+      <button class="icon-btn" id="skelBtn" title="Skjelett av/på (S)">🦴</button>
+      <button class="icon-btn" id="fsBtn" title="Fullskjerm (F)">⛶</button>
+    </div>
+  </div>
+
+  <div class="stage">
+    <div class="cam-panel" id="camPanel">
+      <video id="video" playsinline muted autoplay></video>
+      <canvas id="overlay"></canvas>
+      <div class="cam-badge">● LIVE</div>
+      <div class="match"><div class="match-label">Treff</div><div class="match-bar"><div id="matchFill"></div></div></div>
+      <div class="cam-hint hidden" id="camHint">Fant deg ikke – gå litt bakover så kameraet ser deg ned til knærne</div>
+      <div id="calib" class="calib hidden">
+        <div class="calib-box">
+          <h2>Still deg klar!</h2>
+          <p>Gå så langt bak at kameraet ser deg <b>ned til knærne</b>.</p>
+          <div class="raise-ring"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="44" class="ring-bg"/><circle cx="50" cy="50" r="44" class="ring-fg" id="ringFg"/></svg><span>🙌</span></div>
+          <p class="big-text">Løft begge hendene over hodet for å starte</p>
+          <p class="muted" id="calibStatus">Leter etter deg …</p>
+          <button class="small-btn" id="calibSkip">Start nå</button>
+        </div>
+      </div>
+    </div>
+    <div class="dancer-panel">
+      <canvas id="dancer"></canvas>
+      <div class="move-name" id="moveName">Gjør deg klar!</div>
+      <div class="beat-dots" id="beatDots"></div>
+      <div class="next-move" id="nextMove"></div>
+    </div>
+    <div id="feedback" class="feedback"></div>
+    <div id="bigText" class="big-overlay"></div>
+  </div>
+
+  <div class="lane-wrap"><canvas id="lane"></canvas></div>
+</section>
+
+<!-- ===== PAUSE ===== -->
+<section id="pauseScreen" class="screen overlay-screen">
+  <div class="center-box panel">
+    <h2>⏸ Pause</h2>
+    <div class="btn-row">
+      <button class="cta" id="resumeBtn">Fortsett</button>
+      <button class="small-btn" id="restartBtn">Start sangen på nytt</button>
+      <button class="small-btn" id="quitBtn">Avslutt til menyen</button>
+    </div>
+  </div>
+</section>
+
+<!-- ===== RESULTAT ===== -->
+<section id="results" class="screen">
+  <div class="results-box panel">
+    <div class="grade" id="resGrade">A</div>
+    <h2 id="resTitle">Bra dansa!</h2>
+    <div class="res-score" id="resScore">0</div>
+    <div class="new-record hidden" id="resRecord">🎉 NY REKORD! 🎉</div>
+    <div class="res-stats">
+      <div class="stat perfekt"><b id="resPerfekt">0</b><span>Perfekt</span></div>
+      <div class="stat bra"><b id="resBra">0</b><span>Bra</span></div>
+      <div class="stat ok"><b id="resOk">0</b><span>OK</span></div>
+      <div class="stat bom"><b id="resBom">0</b><span>Bom</span></div>
+    </div>
+    <div class="res-extra">
+      <span>Lengste kombo: <b id="resCombo">0</b></span>
+      <span>Treffsikkerhet: <b id="resAcc">0 %</b></span>
+      <span>Frys-poeng: <b id="resFreeze">0</b></span>
+    </div>
+    <h3>🏆 Rekorder – <span id="resSongName"></span></h3>
+    <ol class="score-table" id="resTable"></ol>
+    <div class="btn-row">
+      <button class="cta" id="againBtn">Spill igjen</button>
+      <button class="small-btn" id="menuBtn">Til menyen</button>
+    </div>
+  </div>
+</section>
+
+<!-- ===== MODALER ===== -->
+<div id="helpModal" class="modal hidden">
+  <div class="panel modal-box">
+    <h2>Slik spiller du</h2>
+    <ol class="help-list">
+      <li>Skru på lyden og still laptopen slik at kameraet ser deg <b>ned til knærne</b> (ca. 2–3 meter unna).</li>
+      <li>Neonfiguren til høyre viser bevegelsen. Kopier den <b>som i et speil</b> – du ser deg selv i kamerabildet.</li>
+      <li>Kortene nederst viser hva som kommer. Når et kort treffer streken, er det din tur!</li>
+      <li>Jo raskere du treffer posituren og jo lenger du holder den, jo flere poeng: <b class="c-perfekt">Perfekt</b>, <b class="c-bra">Bra</b>, <b class="c-ok">OK</b> eller <b class="c-bom">Bom</b>.</li>
+      <li>Treff mange på rad for <b>kombo</b> og poengmultiplikator.</li>
+      <li>Når musikken plutselig stopper: <b>FRYS!</b> Stå helt stille til den kommer tilbake.</li>
+    </ol>
+    <p class="muted">Taster: <b>Esc</b> = pause, <b>S</b> = skjelett av/på, <b>F</b> = fullskjerm.</p>
+    <button class="cta" data-close>Skjønner!</button>
+  </div>
+</div>
+<div id="scoresModal" class="modal hidden">
+  <div class="panel modal-box">
+    <h2>🏆 Rekorder</h2>
+    <div id="allScores"></div>
+    <div class="btn-row">
+      <button class="cta" data-close>Lukk</button>
+      <button class="small-btn" id="clearScores">Slett rekorder</button>
+    </div>
+  </div>
+</div>
+
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

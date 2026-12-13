@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Neon Workout – webcam workout with a voice coach</title>
+<meta name="description" content="Workout game in your browser: your webcam counts your reps and a voice coach cheers you on.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="bgfx" aria-hidden="true"><div class="grid"></div><div class="glow g1"></div><div class="glow g2"></div></div>
+
+<!-- ===== MENU ===== -->
+<section id="menu" class="screen active">
+  <header class="title">
+    <h1><span class="neon-green">NEON</span> <span class="neon-pink">WORKOUT</span></h1>
+    <p class="tagline">Your webcam counts the reps – the voice coach cheers you on 💪</p>
+  </header>
+  <div class="menu-grid">
+    <div class="panel">
+      <h2>1. Choose a workout</h2>
+      <div class="program-list" id="programList"></div>
+      <div id="customBox" class="custom hidden">
+        <div class="custom-head">
+          <b>Build your own workout</b>
+          <label>Rest between exercises <input type="number" id="customRest" min="5" max="120" value="20"> sec</label>
+        </div>
+        <table class="custom-table"><thead><tr><th>Exercise</th><th>Amount</th><th>Sets</th><th></th></tr></thead><tbody id="customRows"></tbody></table>
+        <div class="row"><button class="small-btn" id="addRow">＋ Add exercise</button><span class="muted small" id="customEst"></span></div>
+      </div>
+      <div class="ex-preview" id="exPreview"></div>
+    </div>
+    <div class="panel">
+      <h2>2. Sound and settings</h2>
+      <label class="field">Background music
+        <select id="optTrack"></select>
+      </label>
+      <div id="mp3Row" class="mp3row hidden">
+        <label class="file-btn">🎵 Choose audio file<input type="file" id="mp3File" accept="audio/*"></label>
+        <span id="mp3Name" class="muted small">No file chosen</span>
+      </div>
+      <label class="field">Music volume <input type="range" id="optMusicVol" min="0" max="1" step="0.05"></label>
+      <label class="toggle"><input type="checkbox" id="optVoice"><span></span> Voice coach (spoken feedback)</label>
+      <div class="voice-row">
+        <select id="optVoiceSel"></select>
+        <button class="small-btn" id="testVoice" type="button">🔊 Test</button>
+      </div>
+      <div class="muted small" id="voiceNote"></div>
+      <label class="field">Voice volume <input type="range" id="optVoiceVol" min="0" max="1" step="0.05"></label>
+      <label class="toggle"><input type="checkbox" id="optSfx"><span></span> Sound effects</label>
+      <label class="toggle"><input type="checkbox" id="optSkeleton"><span></span> Show skeleton over the camera image</label>
+      <div class="row2">
+        <label class="field">Weight (for calories) <span><input type="number" id="optWeight" min="30" max="200"> kg</span></label>
+        <label class="field">Body tracking
+          <select id="optModel"><option value="full">Accurate (recommended)</option><option value="lite">Fast</option></select>
+        </label>
+      </div>
+      <button id="startBtn" class="cta">▶ START WORKOUT</button>
+      <div class="menu-links">
+        <button class="link-btn" id="showHelp">How it works</button>
+        <button class="link-btn" id="showHistory">📈 History and records</button>
+      </div>
+      <p class="privacy">🔒 The camera image stays on your computer. All tracking happens in the browser.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ===== LOADING ===== -->
+<section id="loading" class="screen">
+  <div class="center-box"><div class="spinner"></div><h2 id="loadingText">Loading …</h2><p class="muted" id="loadingSub"></p></div>
+</section>
+
+<!-- ===== ERROR ===== -->
+<section id="errorScreen" class="screen">
+  <div class="center-box panel">
+    <h2>😕 <span id="errTitle">Something went wrong</span></h2>
+    <p id="errText"></p>
+    <ul id="errTips" class="tips"></ul>
+    <div class="btn-row"><button class="cta" id="errRetry">Try again</button><button class="small-btn" id="errMenu">Back to menu</button></div>
+  </div>
+</section>
+
+<!-- ===== WORKOUT ===== -->
+<section id="workout" class="screen">
+  <div class="hud">
+    <button class="icon-btn" id="pauseBtn" title="Pause (Esc)">⏸</button>
+    <div class="hud-item"><div class="hud-label">Workout</div><div class="hud-val" id="hudProgram">–</div></div>
+    <div class="progress-wrap"><div class="progress" id="progSegs"></div><div class="hud-label" id="hudStep">–</div></div>
+    <div class="hud-item"><div class="hud-label">Time</div><div class="hud-val" id="hudTime">0:00</div></div>
+    <div class="hud-item"><div class="hud-label">Kcal</div><div class="hud-val" id="hudKcal">0</div></div>
+    <div class="hud-item"><div class="hud-label">Reps</div><div class="hud-val" id="hudReps">0</div></div>
+    <button class="icon-btn" id="skipBtn" title="Skip (N)">⏭</button>
+    <button class="icon-btn" id="musicBtn" title="Music on/off (M)">🎵</button>
+    <button class="icon-btn" id="voiceBtn" title="Voice on/off (V)">🗣</button>
+    <button class="icon-btn" id="skelBtn" title="Skeleton on/off (S)">🦴</button>
+    <button class="icon-btn" id="fsBtn" title="Fullscreen (F)">⛶</button>
+  </div>
+  <div class="stage">
+    <div class="cam-panel">
+      <video id="video" playsinline muted autoplay></video>
+      <canvas id="overlay"></canvas>
+      <div class="cam-badge">● LIVE</div>
+      <div class="counter" id="counter"><span id="cntNow">0</span><small id="cntTarget">/ 0</small><div class="cnt-unit" id="cntUnit">reps</div></div>
+      <div class="meter"><div class="meter-fill" id="meterFill"></div><div class="meter-target" id="meterTarget"></div></div>
+      <div class="prompt hidden" id="prompt"></div>
+      <div class="tip" id="tip"></div>
+      <div class="pop" id="pop"></div>
+      <div id="calib" class="calib hidden">
+        <div class="calib-box">
+          <h2>Get ready!</h2>
+          <p>Stand 2–3 meters from the screen so your <b>whole body</b> is visible.</p>
+          <div class="raise-ring"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="44" class="ring-bg"/><circle cx="50" cy="50" r="44" class="ring-fg" id="ringFg"/></svg><span>🙌</span></div>
+          <p class="big-text">Raise both hands above your head to start</p>
+          <p class="muted" id="calibStatus">Looking for you …</p>
+          <button class="small-btn" id="calibSkip">Start now</button>
+        </div>
+      </div>
+    </div>
+    <div class="coach-panel">
+      <div class="phase" id="phase">GET READY</div>
+      <div class="ex-name" id="exName">–</div>
+      <div class="ex-set" id="exSet"></div>
+      <div class="demo-wrap"><canvas id="demo"></canvas>
+        <div class="rest-ring hidden" id="restRing"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="44" class="ring-bg"/><circle cx="50" cy="50" r="44" class="ring-fg2" id="restFg"/></svg><span id="restNum">20</span></div>
+      </div>
+      <div class="cue" id="cue"></div>
+      <div class="next" id="nextUp"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== PAUSE ===== -->
+<section id="pauseScreen" class="screen overlay-screen">
+  <div class="center-box panel">
+    <h2>⏸ Paused</h2>
+    <div class="btn-row">
+      <button class="cta" id="resumeBtn">Resume</button>
+      <button class="small-btn" id="pauseSkip">Skip this exercise</button>
+      <button class="small-btn" id="finishBtn">Finish and save</button>
+      <button class="small-btn" id="quitBtn">Quit to menu</button>
+    </div>
+  </div>
+</section>
+
+<!-- ===== SUMMARY ===== -->
+<section id="summary" class="screen">
+  <div class="summary-box panel">
+    <div class="trophy">🏆</div>
+    <h2 id="sumTitle">Workout complete!</h2>
+    <div class="sum-stats">
+      <div class="stat"><b id="sumTime">0:00</b><span>Time</span></div>
+      <div class="stat"><b id="sumReps">0</b><span>Reps</span></div>
+      <div class="stat"><b id="sumKcal">0</b><span>Kcal (approx.)</span></div>
+      <div class="stat"><b id="sumDone">0/0</b><span>Exercises</span></div>
+    </div>
+    <div id="sumRecords" class="records"></div>
+    <table class="sum-table"><thead><tr><th>Exercise</th><th>Target</th><th>Done</th><th>Time</th></tr></thead><tbody id="sumRows"></tbody></table>
+    <div class="btn-row"><button class="cta" id="againBtn">Train again</button><button class="small-btn" id="sumMenu">Back to menu</button></div>
+  </div>
+</section>
+
+<!-- ===== MODALS ===== -->
+<div id="helpModal" class="modal hidden"><div class="panel modal-box">
+  <h2>How it works</h2>
+  <ol class="help-list">
+    <li>Put your laptop on a table and stand 2–3 meters away so your <b>whole body</b> is visible in the camera image.</li>
+    <li>The coach shows each exercise with an animated figure and tells you what to do. The camera counts your reps automatically.</li>
+    <li>The meter on the right of the camera image shows how deep you go – get past the line for the rep to count.</li>
+    <li><b>Push-ups and plank</b> are done with your <b>side to the camera</b>.</li>
+    <li>You hear the count, technique tips, "halfway", "three to go" and when the exercise is complete. The music ducks while the coach talks.</li>
+    <li>A rep not counting? Press <b>⏭ Skip</b> (or N) to move on.</li>
+  </ol>
+  <p class="muted small">Keys: Esc = pause, N = skip, M = music, V = voice, S = skeleton, F = fullscreen.</p>
+  <p class="muted small">Calories are a rough estimate based on body weight and exercise type (MET values).</p>
+  <button class="cta" data-close>Got it!</button>
+</div></div>
+<div id="historyModal" class="modal hidden"><div class="panel modal-box wide">
+  <h2>📈 History and records</h2>
+  <div id="historyBody"></div>
+  <div class="btn-row"><button class="cta" data-close>Close</button><button class="small-btn" id="clearHistory">Delete history</button></div>
+</div></div>
+
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
